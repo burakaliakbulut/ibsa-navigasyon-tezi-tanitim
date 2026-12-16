@@ -43,11 +43,10 @@ satırda boyut başına 2.000 bölüm demek.
 | **Keşfedilen harita + evrimleşmiş sürücü** | **%99,0** | **%97,9** | **%96,9** |
 | Keşfedilen harita + elle yazılmış sürücü | %99,7 | %99,2 | %99,6 |
 | Tam harita yön bilgisi + evrimleşmiş sürücü (harita olmadan) | %83,5 | %81,7 | %76,6 |
-| Bug2 duvar takibi (klasik yöntem) | %17,6 | %7,4 | %3,0 |
 | Yalnız hedef yönü + evrimleşmiş sürücü | %0,1 | %0,0 | %0,0 |
 
 <p align="center">
-  <img src="assets/rq9_nihai_test.png" width="760" alt="Nihai testte labirent boyutuna göre başarı ve çarpma oranları: keşfedilen harita ile çalışan sürücüler her boyutta yüzde 97-100 arasında, tam harita yön bilgisi yüzde 77-84, Bug2 yüzde 3-18, yalnız hedef yönü yüzde 0">
+  <img src="assets/rq9_nihai_test.png" width="760" alt="Nihai testte labirent boyutuna göre başarı ve çarpma oranları: keşfedilen harita ile çalışan sürücüler her boyutta yüzde 97-100 arasında, tam harita yön bilgisi yüzde 77-84, yalnız hedef yönü yüzde 0">
 </p>
 
 Robotun kendi konumunu ve yönünü bildiği varsayılmıştır. Elle yazılmış sürücü
