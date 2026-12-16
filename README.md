@@ -6,7 +6,7 @@
   <img src="assets/demo.gif" width="480" alt="Eğitilmiş ajan, daha önce görmediği bir labirentte sensör ışınlarıyla duvarlardan kaçınarak hedefe ilerliyor">
 </p>
 
-> *English summary:* Thirty thousand small neural-network controllers are simulated in parallel on a single GPU and evolved, without backpropagation or reinforcement learning, purely by a genetic algorithm, to drive a noisy, delayed unicycle robot through randomly generated mazes. The best evolved controller reaches the goal in **76%** of 100 never-seen mazes under sensor noise, actuator noise and control delay.
+> *English summary:* Thirty thousand small neural-network controllers are simulated in parallel on a single GPU and evolved, without backpropagation or reinforcement learning, purely by a genetic algorithm, to drive a noisy, delayed unicycle robot through randomly generated mazes. Combined with a map that the robot builds from its own range sensors, the evolved driver reached the goal in **99.0%** of 7×7, **97.9%** of 11×11 and **96.9%** of 15×15 never-seen test mazes (one-time final test, 2,000 episodes per size), although it was trained only on 7×7 mazes.
 
 ---
 
@@ -26,10 +26,54 @@ hesaplanmadan** eğitilir:
 300 nesil sonunda ajanlar, daha önce hiç görmedikleri labirentlerde hedefe
 gitmeyi öğrenir.
 
-## Sonuçlar
+## Ana sonuç: haritayı bilmeden labirentte gezinme
+
+Robot labirentin haritasını baştan bilmez. Gezerken sensör ışınlarıyla gördüğü
+duvarları kendi haritasına işler. Görmediği geçitleri açık sayan bir **flood fill**
+planlayıcısı bu harita üzerinde sıradaki ara hedefi seçer. Evrimle eğitilmiş sürücü
+de robotu o ara hedefe götürür. Sürücü yalnızca 7×7 labirentlerde eğitildi. 11×11 ve
+15×15 labirentleri ilk kez testte gördü.
+
+Değerlendirme, seçimde hiç kullanılmamış bir test setinde **tek sefer** yapıldı.
+Her boyutta 500 labirent, her labirentte 4 bağımsız gürültü örneği var. Bu, her
+satırda boyut başına 2.000 bölüm demek.
+
+| Nihai test, hedefe ulaşma | 7×7 | 11×11 | 15×15 |
+|---|---:|---:|---:|
+| **Keşfedilen harita + evrimleşmiş sürücü** | **%99,0** | **%97,9** | **%96,9** |
+| Keşfedilen harita + elle yazılmış sürücü | %99,7 | %99,2 | %99,6 |
+| Tam harita yön bilgisi + evrimleşmiş sürücü (harita olmadan) | %83,5 | %81,7 | %76,6 |
+| Bug2 duvar takibi (klasik yöntem) | %17,6 | %7,4 | %3,0 |
+| Yalnız hedef yönü + evrimleşmiş sürücü | %0,1 | %0,0 | %0,0 |
+
+<p align="center">
+  <img src="assets/rq9_nihai_test.png" width="760" alt="Nihai testte labirent boyutuna göre başarı ve çarpma oranları: keşfedilen harita ile çalışan sürücüler her boyutta yüzde 97-100 arasında, tam harita yön bilgisi yüzde 77-84, Bug2 yüzde 3-18, yalnız hedef yönü yüzde 0">
+</p>
+
+Robotun kendi konumunu ve yönünü bildiği varsayılmıştır. Elle yazılmış sürücü
+daha güvenli ama daha yavaştır. 15×15'te başarılı bölümlerde evrimleşmiş sürücü
+ortalama 533 adım, elle yazılmış sürücü 1.071 adım kullandı (doğrulama setinde).
+
+## Ayrık ızgara dünyasında çok tohumlu deneyler
+
+Aynı fikir, hızlı ve ayrık bir ızgara dünyasında 10 bağımsız eğitim koşusuyla
+istatistiksel olarak sınandı. Evrimleşmiş ajan 7×7'de %98,0, eğitimde görmediği
+15×15'te %91,4 başarıya ulaştı. Aynı sensörleri kullanan klasik bir keşif kuralının
+(Trémaux) ise %1,8–4,6 puan gerisinde kaldı. Bu olumsuz sonuç da ön kayıtlı
+hipoteze göre raporlanır.
+
+## Sürüyor
+
+Koridor genişliğinin her labirentte değiştiği ve robotun bunu bilmediği, labirent
+boyutunun 100×100 hücreye kadar çıktığı yeni bir deney. Robot labirentin kafes
+yapısını kendi gürültülü ölçümlerinden tahmin ediyor. Eğitim ve doğrulama sürüyor.
+Sonuçlar bağımsız test tamamlandıktan sonra eklenecek.
+
+## Erken sürümler
 
 Her eğitim koşusunun en iyi ajanı, eğitimde **hiç kullanılmamış 100 sabit labirentte**
-test edildi. Tüm koşular aynı test setini kullanır.
+test edildi. Tüm koşular aynı test setini kullanır. Bu sürümlerde robot hedefe
+giden yolun yönünü doğrudan alıyordu.
 
 | Sürüm | Ne değişti? | Başarı (gürültülü ortam) |
 |---|---|---|
@@ -41,8 +85,7 @@ test edildi. Tüm koşular aynı test setini kullanır.
 
 "Gürültülü ortam": %5 sensör gürültüsü, sensör kayıpları, direksiyon ve hız
 hataları ile 1–3 adım kontrol gecikmesi. DR açıkken her ajan 4 bağımsız gürültü
-örneğiyle test edildi. Her satır tek ajan ve tek eğitim tohumudur. Çok tohumlu
-tekrar deneyleri sürmektedir.
+örneğiyle test edildi. Her satır tek ajan ve tek eğitim tohumudur.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/egitim_egrisi_dark.svg">
@@ -80,8 +123,12 @@ Sağda: en iyi ajan başka bir görülmemiş labirentte. Arka plandaki renk, hed
 - **Ödül mühendisliği.** İlerleme, hedefe ulaşma ve verimlilik ödüllendirilir;
   çarpma, sıkışma, kendi etrafında dönme ve duvara aşırı yaklaşma cezalandırılır.
   Geri vitesi olmayan robotun çıkmaz sokaktan dönebilmesi için ayrı bir kural vardır.
-- **Adil değerlendirme.** Koşular, eğitimde görülmemiş ve hepsi için aynı olan sabit
-  bir labirent setinde karşılaştırılır.
+- **Keşfedilen harita üzerinde planlama.** Robot duvarları sensörleriyle görerek
+  kendi haritasını kurar. Flood fill planlayıcısı bu harita üzerinde ara hedef seçer,
+  evrimleşmiş ağ da robotu oraya sürer.
+- **Adil değerlendirme.** Geliştirme, doğrulama ve test için ayrı labirent setleri
+  kullanılır. Hipotezler ve test protokolü sonuçlardan önce yazılır. Test seti
+  yalnızca bir kez çalıştırılır.
 
 ## Kullanılan teknolojiler
 
