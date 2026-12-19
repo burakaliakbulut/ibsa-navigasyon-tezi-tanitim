@@ -6,7 +6,7 @@
   <img src="assets/demo.gif" width="480" alt="Eğitilmiş ajan, daha önce görmediği bir labirentte sensör ışınlarıyla duvarlardan kaçınarak hedefe ilerliyor">
 </p>
 
-> *English summary:* Thirty thousand small neural-network controllers are simulated in parallel on a single GPU and evolved, without backpropagation or reinforcement learning, purely by a genetic algorithm, to drive a noisy, delayed unicycle robot through randomly generated mazes. Combined with a map that the robot builds from its own range sensors, the evolved driver reached the goal in **99.0%** of 7×7, **97.9%** of 11×11 and **96.9%** of 15×15 never-seen test mazes (one-time final test, 2,000 episodes per size), although it was trained only on 7×7 mazes.
+> *English summary:* Thirty thousand small neural-network controllers are simulated in parallel on a single GPU and evolved, without backpropagation or reinforcement learning, purely by a genetic algorithm, to drive a noisy, delayed unicycle robot through randomly generated mazes. Combined with a map that the robot builds from its own range sensors, the evolved driver reached the goal in **99.0%** of 7×7, **97.9%** of 11×11 and **96.9%** of 15×15 never-seen test mazes (one-time final test, 2,000 episodes per size), although it was trained only on 7×7 mazes. In a second experiment with unknown, per-maze corridor widths, the driver estimated the wall lattice from its own sensors and reached the goal in **93.2%** of 7×7 and **68.0%** of 100×100 test mazes; a hand-coded driver on the same map did better at every size.
 
 ---
 
@@ -61,12 +61,37 @@ istatistiksel olarak sınandı. Evrimleşmiş ajan 7×7'de %98,0, eğitimde gör
 (Trémaux) ise %1,8–4,6 puan gerisinde kaldı. Bu olumsuz sonuç da ön kayıtlı
 hipoteze göre raporlanır.
 
-## Sürüyor
+## Bilinmeyen koridor genişliği ve 100×100'e kadar labirentler
 
-Koridor genişliğinin her labirentte değiştiği ve robotun bunu bilmediği, labirent
-boyutunun 100×100 hücreye kadar çıktığı yeni bir deney. Robot labirentin kafes
-yapısını kendi gürültülü ölçümlerinden tahmin ediyor. Eğitim ve doğrulama sürüyor.
-Sonuçlar bağımsız test tamamlandıktan sonra eklenecek.
+İkinci deneyde koridor genişliği her labirentte 0,7–1,4 m arasında değişir ve robot
+bunu bilmez. Labirentin ne kadar büyük olduğunu da bilmez. Bildiği tek şey duvarların
+düzgün bir kare kafes üzerinde durmasıdır. Kafesin aralığını kendi gürültülü sensör
+ölçümlerinden tahmin eder, keşfettiği harita üzerinde flood fill ile ara hedef seçer.
+Sürücü yalnızca 7×7 labirentlerde eğitildi. Büyük labirentleri ilk kez testte gördü.
+
+Test, seçimde hiç kullanılmamış bir labirent setinde **tek sefer** yapıldı. Labirent
+sayısı 7×7'de 500, 15×15 ve 20×20'de 300, 50×50'de 200, 100×100'de 100. Her
+labirentte 2 gürültü örneği var. Evrimleşmiş sürücülü satırlar 5 bağımsız eğitim
+tohumunun ortalamasıdır.
+
+| Nihai test, hedefe ulaşma | 7×7 | 15×15 | 20×20 | 50×50 | 100×100 |
+|---|---:|---:|---:|---:|---:|
+| **Kafes tahmini + evrimleşmiş sürücü** | **%93,2** | **%88,6** | **%86,0** | **%77,8** | **%68,0** |
+| Gerçek kafes bilgisi + evrimleşmiş sürücü | %93,3 | %88,9 | %86,6 | %79,2 | %64,6 |
+| Kafes tahmini + elle yazılmış sürücü | %99,1 | %98,2 | %98,5 | %98,5 | %95,5 |
+| Doluluk haritası (kafes bilgisi yok) + evrimleşmiş sürücü | %86,2 | %77,8 | %68,4 | %54,9 | %36,1 |
+| Bu dünyada eğitilmemiş önceki sürücü | %62,8 | %45,2 | %42,7 | %28,9 | %17,7 |
+| TangentBug (haritasız klasik yöntem) | %44,6 | %28,7 | %21,2 | %7,5 | %2,5 |
+
+<p align="center">
+  <img src="assets/rq10_nihai_test.png" width="760" alt="Nihai testte labirent boyutuna göre başarı: kafes tahminli evrimleşmiş sürücü 7×7'de yüzde 93'ten 100×100'de yüzde 68'e iniyor, elle yazılmış sürücü her boyutta yüzde 95'in üstünde, doluluk haritası ve klasik yöntemler büyük labirentlerde daha hızlı düşüyor">
+</p>
+
+Ön kayıtlı hipotezlerin dördü de desteklendi. Kafesi ölçümlerden tahmin etmenin
+bedeli yok denecek kadar küçük. Gerçek kafes bilgisiyle fark 7×7'de 0,1 puan.
+Sıfırdan eğitilen sürücüler de aynı düzeye ulaştı. Elle yazılmış sürücü ise her
+boyutta evrimleşmiş sürücüden daha başarılı oldu ve aradaki fark labirent
+büyüdükçe açıldı. Bu olumsuz sonuç da raporlanır.
 
 ## Erken sürümler
 
