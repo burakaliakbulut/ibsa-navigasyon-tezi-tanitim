@@ -6,7 +6,7 @@
   <img src="assets/demo.gif" width="480" alt="Eğitilmiş ajan, daha önce görmediği bir labirentte sensör ışınlarıyla duvarlardan kaçınarak hedefe ilerliyor">
 </p>
 
-> *English summary:* Thirty thousand small neural-network controllers are simulated in parallel on a single GPU and evolved, without backpropagation or reinforcement learning, purely by a genetic algorithm, to drive a noisy, delayed unicycle robot through randomly generated mazes. Combined with a map that the robot builds from its own range sensors, the evolved driver reached the goal in **99.0%** of 7×7, **97.9%** of 11×11 and **96.9%** of 15×15 never-seen test mazes (one-time final test, 2,000 episodes per size), although it was trained only on 7×7 mazes. In a second experiment with unknown, per-maze corridor widths, the driver estimated the wall lattice from its own sensors and reached the goal in **93.2%** of 7×7 and **68.0%** of 100×100 test mazes; a hand-coded driver on the same map did better at every size.
+> *English summary:* Thirty thousand small neural-network controllers are simulated in parallel on a single GPU and evolved, without backpropagation or reinforcement learning, purely by a genetic algorithm, to drive a noisy, delayed unicycle robot through randomly generated mazes. Combined with a map that the robot builds from its own range sensors, the evolved driver reached the goal in **99.0%** of 7×7, **97.9%** of 11×11 and **96.9%** of 15×15 never-seen test mazes (one-time final test, 2,000 episodes per size), although it was trained only on 7×7 mazes. In a second experiment with unknown, per-maze corridor widths, the driver estimated the wall lattice from its own sensors and reached the goal in **93.2%** of 7×7 and **68.0%** of 100×100 test mazes; a hand-coded driver on the same map did better at every size, but needed about twice as many steps. Re-selecting the drivers on 50×50 mazes, without retraining, raised the 100×100 result to **76.9%** on a fresh test set.
 
 ---
 
@@ -89,9 +89,50 @@ tohumunun ortalamasıdır.
 
 Ön kayıtlı hipotezlerin dördü de desteklendi. Kafesi ölçümlerden tahmin etmenin
 bedeli yok denecek kadar küçük. Gerçek kafes bilgisiyle fark 7×7'de 0,1 puan.
-Sıfırdan eğitilen sürücüler de aynı düzeye ulaştı. Elle yazılmış sürücü ise her
+Sıfırdan eğitilen sürücülerle 7×7'de anlamlı bir fark görülmedi. Elle yazılmış sürücü ise her
 boyutta evrimleşmiş sürücüden daha başarılı oldu ve aradaki fark labirent
-büyüdükçe açıldı. Bu olumsuz sonuç da raporlanır.
+büyüdükçe açıldı. Bu olumsuz sonuç da raporlanır. Evrimleşmiş sürücünün üstünlüğü
+hızda: iki sürücünün de başardığı bölümlerde hedefe yaklaşık yarı sayıda adımda vardı.
+
+### Takip testi: sürücüyü büyük labirentte seçmek
+
+Her eğitim koşusu çok sayıda aday sürücü üretir. İlk testte adaylar 7×7 labirentlerde
+seçilmişti. Bu kez aynı adaylar **yeniden eğitilmeden** 50×50 labirentlerde seçildi ve
+yepyeni bir labirent setinde bir kez test edildi.
+
+| Takip testi, hedefe ulaşma | 7×7 | 20×20 | 50×50 | 100×100 |
+|---|---:|---:|---:|---:|
+| **50×50'de seçilen sürücüler** | **%93,6** | **%90,5** | **%84,2** | **%76,9** |
+| 7×7'de seçilen sürücüler | %92,7 | %87,4 | %77,4 | %67,4 |
+| Elle yazılmış sürücü | %98,8 | %98,2 | %97,5 | %95,0 |
+
+<p align="center">
+  <img src="assets/rq10_takip_testi.png" width="700" alt="Takip testinde labirent boyutuna göre başarı: 50×50'de seçilen sürücüler 100×100'de yüzde 76,9, 7×7'de seçilenler yüzde 67,4, elle yazılmış sürücü yüzde 95">
+</p>
+
+Yalnız seçim yerini değiştirmek 100×100 başarısını 9,5 puan artırdı (%95 güven
+aralığı 3,4–16,2), hız ise aynı kaldı. Önceden konan hedefe yine de ulaşılamadı:
+100×100 başarısının güven aralığı 71,4–82,2 oldu, alt sınırın en az 75 olması
+hedeflenmişti.
+
+## GPU mu, algoritma mı?
+
+İkisi farklı işe yarar: GPU **süreyi** kısaltır, algoritma **davranışı** belirler.
+Aynı kod ve aynı ağlar iki donanımda çalıştırılarak ölçüldü (RTX 4060 Laptop ve
+Core i7-13700H, sabit genişlikli eğitim ayarı).
+
+| Bir simülasyon adımı | GPU | CPU (14 iş parçacığı) | Hızlanma |
+|---|---:|---:|---:|
+| 1.000 ajan | 5,4 ms | 5,3 ms | 1,0 kat |
+| 10.000 ajan | 5,5 ms | 21,7 ms | 3,9 kat |
+| **30.000 ajan** | **7,8 ms** | **59,6 ms** | **7,7 kat** |
+
+- **Donanım sonucu değiştirmedi.** Gürültü kapalıyken 1.500 ağ 20 labirentte iki
+  donanımda da çalıştırıldı. 30.000 bölümün hiçbirinde varış sonucu farklı çıkmadı.
+- **Algoritma değiştirdi.** Aynı GPU ve aynı 30.000 ajanla v3'ten v4'e geçiş, en iyi
+  ajanın başarısını %55,5'ten %76,2'ye çıkardı (aşağıdaki tablo, tek eğitim tohumu).
+- **Ölçülmeyen kısım.** Ajan sayısını artırmanın başarıya tek başına etkisi ayrıca
+  sınanmadı.
 
 ## Erken sürümler
 
